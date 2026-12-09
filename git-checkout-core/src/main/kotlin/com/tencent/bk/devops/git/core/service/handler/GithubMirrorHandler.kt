@@ -2,6 +2,8 @@ package com.tencent.bk.devops.git.core.service.handler
 
 import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_PROJECT_NAME
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_HOST
+import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_BLACK_PROJECT
+import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_GRAY_WEIGHT
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_SITE
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_WHITE_PROJECT
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_PUSH_INSTEADOF_KEY
@@ -23,7 +25,7 @@ import org.slf4j.LoggerFactory
  * 以下场景不代理:
  * 1. 第三方构建机
  * 2. 构建机上已经配置了github的insteadOf
- * 3. 不在白名单中的蓝盾项目
+ * 3. 未命中灰度策略的蓝盾项目(黑名单 > 白名单 > 按项目名hash的百分比权重)
  * 4. 主仓库是ssh协议的github仓库
  */
 class GithubMirrorHandler(
@@ -54,15 +56,16 @@ class GithubMirrorHandler(
     private fun isSupport(): Boolean {
         val serverInfo = GitUtil.getServerInfo(settings.repositoryUrl)
         val projectId = System.getenv(BK_CI_PROJECT_NAME)
-        val whiteProjects = settings.sensitiveConfInfo[GITHUB_MIRROR_WHITE_PROJECT]?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotBlank() }
         return when {
             AgentEnv.isThirdParty() || AgentEnv.isThirdDocker() -> false
             // ssh的github主仓库,授权时会把https://github.com/改写成ssh,与镜像的insteadOf冲突
             !serverInfo.httpProtocol && serverInfo.hostName == GITHUB_HOST -> false
-            projectId.isNullOrBlank() || whiteProjects.isNullOrEmpty() -> false
-            else -> whiteProjects.contains(projectId)
+            else -> GitUtil.enableGithubMirrorByStrategy(
+                projectName = projectId,
+                whiteProjects = settings.sensitiveConfInfo[GITHUB_MIRROR_WHITE_PROJECT],
+                blackProjects = settings.sensitiveConfInfo[GITHUB_MIRROR_BLACK_PROJECT],
+                grayWeight = settings.sensitiveConfInfo[GITHUB_MIRROR_GRAY_WEIGHT]
+            )
         }
     }
 
