@@ -249,6 +249,28 @@ object GitUtil {
         return cacheStrategy
     }
 
+    /**
+     * github镜像灰度策略,优先级: 黑名单 > 白名单 > 百分比权重(0~100)
+     */
+    fun enableGithubMirrorByStrategy(
+        projectName: String?,
+        whiteProjects: String?,
+        blackProjects: String?,
+        grayWeight: String?
+    ): Boolean {
+        if (projectName.isNullOrBlank()) return false
+        fun parse(value: String?) = value?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+        val weight = grayWeight?.trim()?.toIntOrNull() ?: 0
+        val hash = (projectName.hashCode() and Int.MAX_VALUE) % 100
+        val result = when {
+            parse(blackProjects).contains(projectName) -> false
+            parse(whiteProjects).contains(projectName) -> true
+            else -> hash < weight
+        }
+        logger.debug("enable github mirror by strategy: $result, project: $projectName, hash: $hash, weight: $weight")
+        return result
+    }
+
     fun getGithubMirrorInsteadOfKey(mirrorUrl: String) = "url.$mirrorUrl.insteadOf"
 
     @SuppressWarnings("LongParameterList")
