@@ -1,5 +1,8 @@
 package com.tencent.bk.devops.git.core.service.handler
 
+import com.tencent.bk.devops.git.core.constant.GitConstants
+import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_BUILD_ID
+import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_PIPELINE_ID
 import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_PROJECT_NAME
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_HOST
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_BLACK_PROJECT
@@ -89,8 +92,26 @@ class GithubMirrorHandler(
                 configValue = GITHUB_URL,
                 configScope = GitConfigScope.GLOBAL
             )
+            configMirrorClientAgent(mirrorUrl)
             git.config(configKey = GIT_GITHUB_MIRROR_URL, configValue = mirrorUrl)
         }
+    }
+
+    /**
+     * 在镜像请求下设置流水线信息全局头(http.<mirrorUrl>.extraheader),仅对镜像站点的请求生效
+     */
+    private fun configMirrorClientAgent(mirrorUrl: String) {
+        val projectId = System.getenv(BK_CI_PROJECT_NAME)
+        val pipelineId = System.getenv(BK_CI_PIPELINE_ID)
+        val buildId = System.getenv(BK_CI_BUILD_ID)
+        if (projectId.isNullOrBlank() || pipelineId.isNullOrBlank() || buildId.isNullOrBlank()) {
+            return
+        }
+        git.configAdd(
+            configKey = GitUtil.getGithubMirrorExtraHeaderKey(mirrorUrl),
+            configValue = "${GitConstants.MIRROR_PIPELINE_HEADER_PREFIX}$projectId-$pipelineId-$buildId",
+            configScope = GitConfigScope.GLOBAL
+        )
     }
 
     /**

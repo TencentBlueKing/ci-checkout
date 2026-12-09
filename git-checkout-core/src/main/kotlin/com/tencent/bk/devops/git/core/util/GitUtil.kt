@@ -273,6 +273,8 @@ object GitUtil {
 
     fun getGithubMirrorInsteadOfKey(mirrorUrl: String) = "url.$mirrorUrl.insteadOf"
 
+    fun getGithubMirrorExtraHeaderKey(mirrorUrl: String) = "http.$mirrorUrl.extraheader"
+
     @SuppressWarnings("LongParameterList")
     fun getServerPreMerge(
         scmType: ScmType,
