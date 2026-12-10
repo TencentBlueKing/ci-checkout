@@ -66,6 +66,9 @@ object GitConstants {
     const val CLIENT_AGENT_CONFIG_KEY = "http.extraheader"
     const val CLIENT_AGENT_VALUE_PREFIX = "Client-Agent: devops-"
     const val CLIENT_AGENT_VALUE_REGEX = "^Client-Agent: devops-.*"
+    // github镜像请求的流水线信息头,避免与工蜂使用的Client-Agent冲突
+    const val MIRROR_PIPELINE_HEADER_PREFIX = "X-Devops-Pipeline: "
+    const val MIRROR_PIPELINE_HEADER_REGEX = "^X-Devops-Pipeline: .*"
     const val FETCH_HEAD = "FETCH_HEAD"
     const val CI_EVENT = "ci.event"
     const val HOME = "HOME"

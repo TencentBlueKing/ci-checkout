@@ -80,6 +80,11 @@ class GitCleanUpHelper(
             configValueRegex = GitConstants.GITHUB_URL_VALUE_REGEX,
             configScope = GitConfigScope.GLOBAL
         )
+        git.tryConfigUnset(
+            configKey = GitUtil.getGithubMirrorExtraHeaderKey(mirrorUrl),
+            configValueRegex = GitConstants.MIRROR_PIPELINE_HEADER_REGEX,
+            configScope = GitConfigScope.GLOBAL
+        )
         git.tryConfigUnset(configKey = GitConstants.GIT_GITHUB_MIRROR_URL)
     }
 
