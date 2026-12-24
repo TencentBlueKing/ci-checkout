@@ -25,9 +25,8 @@ object HttpUtil {
     private const val CONNECT_TIMEOUT = 5L
     private const val READ_TIMEOUT = 30L
     private const val WRITE_TIMEOUT = 30L
-    private const val LONG_CONNECT_TIMEOUT = 5 * 1000L
-    private const val LONG_READ_TIMEOUT = 5 * 60 * 1000L
-    private const val LONG_WRITE_TIMEOUT = 5 * 60 * 1000L
+    private const val DOWNLOAD_IO_TIMEOUT_SECONDS = 60L
+    private const val DOWNLOAD_CALL_TIMEOUT_MINUTES = 30L
     private val logger = LoggerFactory.getLogger(HttpUtil::class.java)
 
     val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
@@ -59,10 +58,11 @@ object HttpUtil {
         .protocols(listOf(Protocol.HTTP_1_1))
         .build()
 
-    private val longHttpClient = OkHttpClient.Builder()
-        .connectTimeout(LONG_CONNECT_TIMEOUT, TimeUnit.SECONDS)
-        .readTimeout(LONG_READ_TIMEOUT, TimeUnit.SECONDS)
-        .writeTimeout(LONG_WRITE_TIMEOUT, TimeUnit.SECONDS)
+    private val downloadHttpClient = OkHttpClient.Builder()
+        .connectTimeout(CONNECT_TIMEOUT, TimeUnit.SECONDS)
+        .readTimeout(DOWNLOAD_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(DOWNLOAD_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(DOWNLOAD_CALL_TIMEOUT_MINUTES, TimeUnit.MINUTES)
         .sslSocketFactory(sslSocketFactory(), trustAllCerts[0] as X509TrustManager)
         .hostnameVerifier { _, _ -> true }
         .build()
@@ -92,7 +92,7 @@ object HttpUtil {
         return RetryHelper(maxAttempts = maxAttempts).execute {
             try {
                 var length = 0L
-                longHttpClient.newCall(request).execute().use { response ->
+                downloadHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         logger.warn(
                             "FAIL|Download file from ${request.url}|message=${response.message}| code=${response.code}"

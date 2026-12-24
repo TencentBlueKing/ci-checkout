@@ -135,7 +135,8 @@ class TGitCacheHelper : IGitCacheHelper {
         }
         val request = builder.build()
         logger.info("tgit cache url:${request.url}")
-        val length = HttpUtil.downloadFile(request, saveDirFile)
+        // RetryHelper 的 maxAttempts 是重试次数，首次下载加两次重试共三次。
+        val length = HttpUtil.downloadFile(request, saveDirFile, maxAttempts = 2)
 
         val elapse = (System.currentTimeMillis() - startTime)
         val size = length / 1024
