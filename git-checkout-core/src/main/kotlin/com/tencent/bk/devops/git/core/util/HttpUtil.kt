@@ -25,8 +25,6 @@ object HttpUtil {
     private const val CONNECT_TIMEOUT = 5L
     private const val READ_TIMEOUT = 30L
     private const val WRITE_TIMEOUT = 30L
-    private const val DOWNLOAD_IO_TIMEOUT_SECONDS = 60L
-    private const val DOWNLOAD_CALL_TIMEOUT_MINUTES = 30L
     private val logger = LoggerFactory.getLogger(HttpUtil::class.java)
 
     val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
@@ -60,9 +58,8 @@ object HttpUtil {
 
     private val downloadHttpClient = OkHttpClient.Builder()
         .connectTimeout(CONNECT_TIMEOUT, TimeUnit.SECONDS)
-        .readTimeout(DOWNLOAD_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .writeTimeout(DOWNLOAD_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .callTimeout(DOWNLOAD_CALL_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+        .readTimeout(READ_TIMEOUT, TimeUnit.MINUTES)
+        .writeTimeout(WRITE_TIMEOUT, TimeUnit.MINUTES)
         .sslSocketFactory(sslSocketFactory(), trustAllCerts[0] as X509TrustManager)
         .hostnameVerifier { _, _ -> true }
         .build()
