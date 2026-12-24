@@ -1,11 +1,13 @@
 package com.tencent.bk.devops.git.core.service.handler
 
+import com.tencent.bk.devops.git.core.api.GithubMirrorApi
 import com.tencent.bk.devops.git.core.constant.GitConstants
 import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_BUILD_ID
 import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_PIPELINE_ID
 import com.tencent.bk.devops.git.core.constant.GitConstants.BK_CI_PROJECT_NAME
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_HOST
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_BLACK_PROJECT
+import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_CHECK_URL
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_GRAY_WEIGHT
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_SITE
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_WHITE_PROJECT
@@ -32,6 +34,7 @@ import org.slf4j.LoggerFactory
  * 3. 未命中灰度策略的蓝盾项目(黑名单 > 白名单 > 按项目名hash的百分比权重)
  * 4. 主仓库是ssh协议的github仓库
  * 5. Git 客户端版本低于 1.8.4.3
+ * 6. 已配置可用性检查，但镜像对当前流水线不可用或检查失败
  */
 class GithubMirrorHandler(
     private val settings: GitSourceSettings,
@@ -74,7 +77,7 @@ class GithubMirrorHandler(
         }
     }
 
-    internal fun configGithubMirror(mirrorUrl: String) {
+    internal fun configGithubMirror(mirrorUrl: String, env: Map<String, String> = System.getenv()) {
         val insteadOfKey = GitUtil.getGithubMirrorInsteadOfKey(mirrorUrl)
         // 先清理同一个job中其他拉代码插件或前序构建配置的镜像,避免被误判为用户自己配置的insteadOf
         if (git.configExists(configKey = insteadOfKey, configScope = GitConfigScope.GLOBAL)) {
@@ -87,6 +90,12 @@ class GithubMirrorHandler(
         if (existGithubInsteadOf()) {
             logger.info("github insteadOf already configured on build machine, skip github mirror")
         } else {
+            val projectId = env[BK_CI_PROJECT_NAME].orEmpty()
+            val pipelineId = env[BK_CI_PIPELINE_ID].orEmpty()
+            val checkUrl = settings.sensitiveConfInfo[GITHUB_MIRROR_CHECK_URL]?.trim()
+            if (!checkUrl.isNullOrBlank() && !GithubMirrorApi.isAvailable(checkUrl, projectId, pipelineId)) {
+                return
+            }
             logger.info("Using github mirror $mirrorUrl")
             git.configAdd(
                 configKey = insteadOfKey,
@@ -98,7 +107,7 @@ class GithubMirrorHandler(
                 configValue = GITHUB_URL,
                 configScope = GitConfigScope.GLOBAL
             )
-            configMirrorClientAgent(mirrorUrl)
+            configMirrorClientAgent(mirrorUrl, projectId, pipelineId, env[BK_CI_BUILD_ID].orEmpty())
             git.config(configKey = GIT_GITHUB_MIRROR_URL, configValue = mirrorUrl)
         }
     }
@@ -106,11 +115,8 @@ class GithubMirrorHandler(
     /**
      * 在镜像请求下设置流水线信息全局头(http.<mirrorUrl>.extraheader),仅对镜像站点的请求生效
      */
-    private fun configMirrorClientAgent(mirrorUrl: String) {
-        val projectId = System.getenv(BK_CI_PROJECT_NAME)
-        val pipelineId = System.getenv(BK_CI_PIPELINE_ID)
-        val buildId = System.getenv(BK_CI_BUILD_ID)
-        if (projectId.isNullOrBlank() || pipelineId.isNullOrBlank() || buildId.isNullOrBlank()) {
+    private fun configMirrorClientAgent(mirrorUrl: String, projectId: String, pipelineId: String, buildId: String) {
+        if (projectId.isBlank() || pipelineId.isBlank() || buildId.isBlank()) {
             return
         }
         git.configAdd(

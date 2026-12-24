@@ -75,6 +75,19 @@ checkout插件可以跟gitlab事件触发、github事件触发、tgit事件触�
 1. 构建机或镜像中必须已经安装git
 2. GitHub 镜像加速要求 Git 1.8.4.3 及以上版本。低于该版本时，插件跳过镜像配置，按原有 Git 配置拉取代码。
 
+### GitHub 镜像可用性检查（可选）
+
+在插件私有配置中，`GITHUB_MIRROR_SITE` 指定镜像站地址。镜像站不提供检查接口时，留空或省略 `GITHUB_MIRROR_CHECK_URL`，插件不发起检查，沿用原有镜像启用策略。
+
+如需检查，填写完整的接口 URL，域名和路径不必与镜像站一致：
+
+```properties
+GITHUB_MIRROR_SITE=https://mirror.example.com/
+GITHUB_MIRROR_CHECK_URL=https://api.example.com/mirror/check
+```
+
+插件在写入镜像配置前发送 GET 请求，自动添加 `projectId` 和 `pipelineId` 查询参数。仅当请求成功、响应没有错误且 `data.enabled` 为布尔值 `true` 时使用镜像，例如 `{"data":{"enabled":true}}`。返回 `false`、请求失败或响应无效时，插件按原有 Git 配置继续拉取代码。
+
 ## 常见的失败原因和解决方案
 1. 使用ssh方式拉代码，出现Host key verification failed. fatal: Could not read from remote repository.错误，如果检查公私钥正确的情况下，在构建机中~/.ssh/config增加
 ```shell
