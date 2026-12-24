@@ -73,6 +73,7 @@ checkout插件可以跟gitlab事件触发、github事件触发、tgit事件触�
 
 ## 使用限制和受限解决方案
 1. 构建机或镜像中必须已经安装git
+2. GitHub 镜像加速要求 Git 1.8.4.3 及以上版本。低于该版本时，插件跳过镜像配置，按原有 Git 配置拉取代码。
 
 ## 常见的失败原因和解决方案
 1. 使用ssh方式拉代码，出现Host key verification failed. fatal: Could not read from remote repository.错误，如果检查公私钥正确的情况下，在构建机中~/.ssh/config增加
