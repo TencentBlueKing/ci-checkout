@@ -35,17 +35,11 @@ internal object GithubMirrorCircuitClient {
             JsonUtil.to(responseContent, CircuitCheckResponse::class.java)
         }
         val data = if (result != null && result.isOk()) result.data else null
-        return when {
-            data == null -> {
-                logger.warn("Skipping GitHub mirror: invalid circuit check response")
-                false
-            }
-            data.enabled == true -> true
-            else -> {
-                logger.info("Skipping GitHub mirror: ${data.reason?.ifBlank { null } ?: "disabled by server"}")
-                false
-            }
+        if (data?.enabled == true) {
+            return true
         }
+        logger.info("Skipping GitHub mirror: ${data?.reason?.ifBlank { null } ?: "disabled by server"}")
+        return false
     }
 
     private data class CircuitCheckResponse(
