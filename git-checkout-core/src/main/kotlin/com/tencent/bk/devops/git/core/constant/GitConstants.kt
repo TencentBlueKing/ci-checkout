@@ -207,6 +207,8 @@ object GitConstants {
     val SUPPORT_SPARSE_CHECKOUT_GIT_VERSION = VersionHelper.computeVersionFromBits(2, 25, 0, 0)
     // 支持checkout progress
     val SUPPORT_CHECKOUT_PROGRESS_GIT_VERSION = VersionHelper.computeVersionFromBits(2, 10, 0, 0)
+    // 从此版本起，Git 会用 info/refs 重定向后的地址发起后续 git-upload-pack 请求
+    val SUPPORT_GITHUB_MIRROR_GIT_VERSION = VersionHelper.computeVersionFromBits(1, 8, 4, 3)
 
     const val USER_NEED_PROJECT_X_PERMISSION = 2115025
 

@@ -12,6 +12,7 @@ import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_MIRROR_WHITE_
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_PUSH_INSTEADOF_KEY
 import com.tencent.bk.devops.git.core.constant.GitConstants.GITHUB_URL
 import com.tencent.bk.devops.git.core.constant.GitConstants.GIT_GITHUB_MIRROR_URL
+import com.tencent.bk.devops.git.core.constant.GitConstants.SUPPORT_GITHUB_MIRROR_GIT_VERSION
 import com.tencent.bk.devops.git.core.enums.GitConfigScope
 import com.tencent.bk.devops.git.core.pojo.GitSourceSettings
 import com.tencent.bk.devops.git.core.service.GitCommandManager
@@ -30,6 +31,7 @@ import org.slf4j.LoggerFactory
  * 2. 构建机上已经配置了github的insteadOf
  * 3. 未命中灰度策略的蓝盾项目(黑名单 > 白名单 > 按项目名hash的百分比权重)
  * 4. 主仓库是ssh协议的github仓库
+ * 5. Git 客户端版本低于 1.8.4.3
  */
 class GithubMirrorHandler(
     private val settings: GitSourceSettings,
@@ -72,11 +74,15 @@ class GithubMirrorHandler(
         }
     }
 
-    private fun configGithubMirror(mirrorUrl: String) {
+    internal fun configGithubMirror(mirrorUrl: String) {
         val insteadOfKey = GitUtil.getGithubMirrorInsteadOfKey(mirrorUrl)
         // 先清理同一个job中其他拉代码插件或前序构建配置的镜像,避免被误判为用户自己配置的insteadOf
         if (git.configExists(configKey = insteadOfKey, configScope = GitConfigScope.GLOBAL)) {
             GitCleanUpHelper(settings, git).unsetGithubMirrorConfig(mirrorUrl)
+        }
+        if (!git.isAtLeastVersion(SUPPORT_GITHUB_MIRROR_GIT_VERSION)) {
+            logger.info("Skipping GitHub mirror: Git 1.8.4.3 or later is required to follow mirror redirects")
+            return
         }
         if (existGithubInsteadOf()) {
             logger.info("github insteadOf already configured on build machine, skip github mirror")
